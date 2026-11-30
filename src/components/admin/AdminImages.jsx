@@ -1,17 +1,41 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { uploadBeanImage, upsertBean } from '../../lib/db';
 import { stripWikiLinks } from '../../utils';
 import { STATUS_ORDER } from '../../constants';
 
+function extractCountry(origin) {
+  if (!origin) return '';
+  const match = origin.match(/\[\[([^\|]+)\|country:/);
+  if (match) return match[1];
+  return stripWikiLinks(origin).trim();
+}
+
 export default function AdminImages({ beans, updateBeans, onGoToBeans }) {
   const [uploading, setUploading] = useState(null);
   const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [countryFilter, setCountryFilter] = useState('all');
 
-  const sorted = [...beans].sort((a, b) => {
-    const sa = STATUS_ORDER[a.status] ?? 99;
-    const sb = STATUS_ORDER[b.status] ?? 99;
-    return sa !== sb ? sa - sb : (b.price || 0) - (a.price || 0);
-  });
+  const countries = useMemo(() => {
+    const set = new Set();
+    beans.forEach(b => { const c = extractCountry(b.origin); if (c) set.add(c); });
+    return [...set].sort();
+  }, [beans]);
+
+  const sorted = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return [...beans]
+      .sort((a, b) => {
+        const sa = STATUS_ORDER[a.status] ?? 99;
+        const sb = STATUS_ORDER[b.status] ?? 99;
+        return sa !== sb ? sa - sb : (b.price || 0) - (a.price || 0);
+      })
+      .filter(b => {
+        if (countryFilter !== 'all' && extractCountry(b.origin) !== countryFilter) return false;
+        if (q && !b.name?.toLowerCase().includes(q)) return false;
+        return true;
+      });
+  }, [beans, query, countryFilter]);
 
   const withImages = sorted.filter(b => b.image_urls?.filter(Boolean).length > 0);
   const withoutImages = sorted.filter(b => !b.image_urls?.filter(Boolean).length);
@@ -34,7 +58,7 @@ export default function AdminImages({ beans, updateBeans, onGoToBeans }) {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6 gap-4 flex-wrap">
+      <div className="flex items-center justify-between mb-4 gap-4 flex-wrap">
         <h2 className="font-serif-jp text-xl">
           画像管理
           <span className="text-sm font-sans text-stone-400 ml-2">
@@ -48,6 +72,23 @@ export default function AdminImages({ beans, updateBeans, onGoToBeans }) {
         >
           → 豆管理で編集
         </button>
+      </div>
+
+      <div className="flex gap-3 mb-6 flex-wrap">
+        <input
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder="豆名で検索"
+          className="flex-1 min-w-0 bg-transparent border-b border-stone-300 focus:border-stone-600 outline-none py-1.5 text-sm"
+        />
+        <select
+          value={countryFilter}
+          onChange={e => setCountryFilter(e.target.value)}
+          className="bg-transparent border-b border-stone-300 outline-none py-1.5 text-xs text-stone-600"
+        >
+          <option value="all">すべての国</option>
+          {countries.map(c => <option key={c} value={c}>{c}</option>)}
+        </select>
       </div>
 
       {error && <p className="text-xs text-red-500 mb-4">{error}</p>}
