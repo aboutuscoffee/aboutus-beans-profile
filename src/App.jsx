@@ -9,6 +9,12 @@ export default function App() {
   const [loadError, setLoadError] = useState(null);
   const [mode, setMode] = useState('public');
 
+  useEffect(() => {
+    if ('caches' in window) {
+      caches.keys().then(names => Promise.all(names.map(n => caches.delete(n))));
+    }
+  }, []);
+
   // 初回データ取得
   const reload = useCallback(async () => {
     try {

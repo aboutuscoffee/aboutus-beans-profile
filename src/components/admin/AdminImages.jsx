@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { uploadBeanImage, upsertBean } from '../../lib/db';
 import { stripWikiLinks } from '../../utils';
 import { STATUS_ORDER } from '../../constants';
@@ -11,6 +11,12 @@ function extractCountry(origin) {
 }
 
 export default function AdminImages({ beans, updateBeans, onGoToBeans }) {
+  useEffect(() => {
+    if ('caches' in window) {
+      caches.keys().then(names => Promise.all(names.map(n => caches.delete(n))));
+    }
+  }, []);
+
   const [uploading, setUploading] = useState(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
