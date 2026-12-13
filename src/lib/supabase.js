@@ -7,4 +7,7 @@ if (!url || !key) {
   console.error('Supabase 環境変数が設定されていません。.env を確認してください。');
 }
 
-export const supabase = createClient(url, key);
+export const supabase = createClient(url, key, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  global: { fetch: (u, o = {}) => fetch(u, { ...o, cache: 'no-store' }) },
+});
