@@ -8,7 +8,7 @@ export const EMPTY_BEAN = {
   name: '', origin: '', region: '', variety: '', altitude: '', process: '', terroir: '', producer: '',
   status: '未リリース', is_new: false, price: 0, is_full_profile: true,
   description_ja: '', description_en: '', taste_ja: '', taste_en: '', detail_ja: '', detail_en: '',
-  online_desc_ja: '', online_desc_en: '',
+  online_desc_ja: '', online_desc_en: '', google_post: '',
   image_urls: [], seal_name: '', stores: [], story_published: false,
 };
 
@@ -18,6 +18,7 @@ const STORY_URL = 'https://aboutuscoffee.github.io/aboutus-beans-story/';
 export default function AdminBeanForm({ bean, onSave, onCancel, onDelete }) {
   const [form, setForm] = useState(() => (bean ? { ...bean } : { ...EMPTY_BEAN }));
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const [copied, setCopied] = useState(false);
   const [imgUploading, setImgUploading] = useState(false);
   const [imgError, setImgError] = useState('');
   const [sealUploading, setSealUploading] = useState([false, false]);
@@ -181,6 +182,24 @@ export default function AdminBeanForm({ bean, onSave, onCancel, onDelete }) {
             <div className="mt-4">
               <TextArea label="説明文（English）" value={form.online_desc_en ?? ''} onChange={(v) => set('online_desc_en', v)} rows={3} />
             </div>
+          </div>
+
+          <div className="border-t border-stone-200 pt-4">
+            <div className="flex items-center justify-between mb-3">
+              <span className="block text-[11px] tracking-widest text-stone-500">Google最新情報（文章のみ）</span>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(form.google_post ?? '');
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1500);
+                }}
+                className="text-[11px] tracking-widest border border-stone-300 px-3 py-1 text-stone-600 hover:bg-stone-100"
+              >
+                {copied ? 'コピーしました' : 'コピー'}
+              </button>
+            </div>
+            <TextArea label="投稿文（日本語＋English）" value={form.google_post ?? ''} onChange={(v) => set('google_post', v)} rows={10} />
           </div>
         </>
       )}
